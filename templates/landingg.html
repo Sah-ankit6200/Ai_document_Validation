@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Validation & Forgery Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            background: #0a0e27;
+            color: #fff;
+        }
+
+        /* Animated Background */
+        .background {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+        }
+
+        .background::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(100, 200, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Floating Particles */
+        .particle {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: rgba(100, 200, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate(100px, -100vh) scale(0); }
+        }
+
+        /* Header */
+        header {
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            background: rgba(10, 14, 39, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(100, 200, 255, 0.1);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #64c8ff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo::before {
+            content: '🛡️';
+            font-size: 28px;
+            -webkit-text-fill-color: initial;
+        }
+
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            margin-left: 30px;
+            transition: color 0.3s;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            color: #64c8ff;
+        }
+
+        /* Hero Section - NEW LAYOUT */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 120px 50px 50px;
+            position: relative;
+        }
+
+        .hero-container {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 1300px;
+            margin: 0 auto;
+            gap: 60px;
+        }
+
+        .hero-left {
+            flex: 1 1 500px;
+            min-width: 300px;
+        }
+
+        .hero-right {
+            flex: 1 1 500px;
+            min-width: 300px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .hero-right img {
+            max-width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: 30px;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(100, 200, 255, 0.2);
+            animation: fadeInUp 1s ease-out 0.6s both;
+        }
+
+        .hero h1 {
+            font-size: 64px;
+            margin-bottom: 25px;
+            background: linear-gradient(135deg, #fff, #64c8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: fadeInUp 1s ease-out;
+            line-height: 1.2;
+        }
+
+        .hero .subtitle {
+            font-size: 24px;
+            color: #a0aec0;
+            margin-bottom: 40px;
+            animation: fadeInUp 1s ease-out 0.2s both;
+            line-height: 1.6;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: flex-start;
+            animation: fadeInUp 1s ease-out 0.4s both;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #64c8ff, #a78bfa);
+            color: #fff;
+            box-shadow: 0 10px 30px rgba(100, 200, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(100, 200, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #64c8ff;
+            border: 2px solid #64c8ff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(100, 200, 255, 0.1);
+            transform: translateY(-3px);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Features Section */
+        .features {
+            padding: 100px 50px;
+            background: rgba(26, 31, 58, 0.5);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 60px;
+            background: linear-gradient(135deg, #fff, #64c8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 200, 255, 0.2);
+            border-radius: 20px;
+            padding: 40px;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: #64c8ff;
+            box-shadow: 0 20px 40px rgba(100, 200, 255, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .feature-card h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #64c8ff;
+        }
+
+        .feature-card p {
+            color: #a0aec0;
+            line-height: 1.6;
+        }
+
+        /* Document Types */
+        .document-types {
+            padding: 100px 50px;
+        }
+
+        .doc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .doc-type {
+            background: linear-gradient(135deg, rgba(100, 200, 255, 0.1), rgba(167, 139, 250, 0.1));
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .doc-type:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px rgba(100, 200, 255, 0.3);
+        }
+
+        .doc-type-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .doc-type h4 {
+            font-size: 18px;
+            margin: 0;
+            color: #64c8ff;
+        }
+
+        /* How It Works */
+        .how-it-works {
+            padding: 100px 50px;
+            background: rgba(26, 31, 58, 0.5);
+        }
+
+        .steps {
+            display: flex;
+            justify-content: space-around;
+            max-width: 1200px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+            gap: 40px;
+        }
+
+        .step {
+            flex: 1;
+            min-width: 250px;
+            text-align: center;
+            position: relative;
+        }
+
+        .step-number {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #64c8ff, #a78bfa);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+
+        .step h3 {
+            font-size: 22px;
+            margin-bottom: 15px;
+            color: #64c8ff;
+        }
+
+        .step p {
+            color: #a0aec0;
+        }
+
+        /* Stats Section */
+        .stats {
+            padding: 100px 50px;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .stat {
+            padding: 30px;
+        }
+
+        .stat-number {
+            font-size: 56px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #64c8ff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #a0aec0;
+            font-size: 18px;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: 100px 50px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(100, 200, 255, 0.1), rgba(167, 139, 250, 0.1));
+        }
+
+        .cta-section h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .cta-section p {
+            font-size: 20px;
+            color: #a0aec0;
+            margin-bottom: 40px;
+        }
+
+        /* Footer */
+        footer {
+            padding: 40px 50px;
+            text-align: center;
+            border-top: 1px solid rgba(100, 200, 255, 0.1);
+            color: #a0aec0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .hero-container {
+                gap: 40px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .hero h1 { 
+                font-size: 48px; 
+            }
+            .hero .subtitle { 
+                font-size: 20px; 
+            }
+            .hero-right img {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 15px 20px;
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            nav {
+                display: flex;
+                gap: 15px;
+            }
+            
+            nav a {
+                margin-left: 0;
+                font-size: 14px;
+            }
+
+            .hero { 
+                padding: 100px 20px 50px; 
+                text-align: center;
+            }
+            
+            .hero-container {
+                flex-direction: column;
+                gap: 40px;
+            }
+            
+            .hero h1 { 
+                font-size: 36px; 
+            }
+            
+            .hero .subtitle { 
+                font-size: 18px; 
+            }
+            
+            .cta-buttons {
+                justify-content: center;
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .hero-right img {
+                height: 300px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero h1 { font-size: 28px; }
+            .hero .subtitle { font-size: 16px; }
+            .hero-right img { height: 250px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+
+    <header>
+        <div class="logo">AI DocValidator</div>
+        <nav>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#documents">Documents</a>
+            <a href="#cta">Get Started</a>
+        </nav>
+    </header>
+
+    <!-- HERO SECTION - LEFT TEXT + RIGHT IMAGE -->
+    <section class="hero">
+        <div class="hero-container">
+            <!-- LEFT: Text Content -->
+            <div class="hero-left">
+                <h1>Intelligent Document Validation at Lightning Speed</h1>
+                <p class="subtitle">
+                    Detect forgery, validate authenticity, and extract data from any document 
+                    using advanced AI and computer vision
+                </p>
+                <div class="cta-buttons">
+                    <a href="/upload" class="btn btn-primary">Start Validating</a>
+                    <a href="#how-it-works" class="btn btn-secondary">Learn More</a>
+                </div>
+            </div>
+
+            <!-- RIGHT: Hero Image -->
+            <div class="hero-right">
+                <img src="https://deviniti.com/app/uploads/2025/03/AI-document-processing-services-ID-and-KYC-document-validation-1024x864.png" 
+                     alt="AI Document Validation - Advanced forgery detection and OCR technology">
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="features">
+        <h2 class="section-title">Powerful Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <h3>Auto Document Detection</h3>
+                <p>Automatically identifies document types using advanced pattern recognition and contextual analysis</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🛡️</div>
+                <h3>Forgery Detection</h3>
+                <p>Multi-layer tampering detection using template matching, keypoint analysis, and layout consistency checks</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📄</div>
+                <h3>Dual OCR Engine</h3>
+                <p>Combines Tesseract and EasyOCR for maximum accuracy with intelligent preprocessing and confidence scoring</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">✅</div>
+                <h3>Smart Validation</h3>
+                <p>Format validation, checksum verification, and field completeness checking for all document types</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Real-Time Processing</h3>
+                <p>Lightning-fast analysis delivers results in seconds with live validation progress tracking</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>High Accuracy</h3>
+                <p>Confidence-based scoring system combining multiple detection factors for reliable results</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="documents" class="document-types">
+        <h2 class="section-title">Supported Document Types</h2>
+        <div class="doc-grid">
+            <div class="doc-type">
+                <div class="doc-type-icon">🆔</div>
+                <h4>Aadhaar Card</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">💳</div>
+                <h4>PAN Card</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">🛂</div>
+                <h4>Passport</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">🚗</div>
+                <h4>Driver License</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">🧾</div>
+                <h4>Invoices</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">🏦</div>
+                <h4>Bank Statements</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">📊</div>
+                <h4>Tax Documents</h4>
+            </div>
+            <div class="doc-type">
+                <div class="doc-type-icon">📝</div>
+                <h4>Generic Documents</h4>
+            </div>
+        </div>
+    </section>
+
+    <section id="how-it-works" class="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Upload Document</h3>
+                <p>Upload your document in PDF or image format through our secure interface</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>AI Analysis</h3>
+                <p>Our system processes the document using OCR, computer vision, and pattern recognition</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Validation & Detection</h3>
+                <p>Multi-layer security checks detect tampering while validating all fields and formats</p>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <h3>Get Results</h3>
+                <p>Receive detailed validation scores, extracted data, and forgery alerts instantly</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats">
+        <h2 class="section-title">Trusted by Businesses</h2>
+        <div class="stats-grid">
+            <div class="stat">
+                <div class="stat-number">99%</div>
+                <div class="stat-label">Accuracy Rate</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number">&lt;5s</div>
+                <div class="stat-label">Processing Time</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number">8+</div>
+                <div class="stat-label">Document Types</div>
+            </div>
+            <div class="stat">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Availability</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="cta" class="cta-section">
+        <h2>Ready to Automate Your Document Verification?</h2>
+        <p>Join businesses that trust AI-powered validation for faster, more accurate results</p>
+        <a href="#" class="btn btn-primary">Get Started Now</a>
+    </section>
+
+    <footer>
+        <p>&copy; 2025 AI DocValidator. Powered by Advanced Computer Vision & Machine Learning.</p>
+    </footer>
+
+    <script>
+        // Create floating particles
+        function createParticles() {
+            const particleCount = 50;
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                document.body.appendChild(particle);
+            }
+        }
+
+        createParticles();
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.feature-card, .doc-type, .step').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'all 0.6s ease-out';
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
